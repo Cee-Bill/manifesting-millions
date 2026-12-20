@@ -262,6 +262,13 @@ async function lockToken(repo, token, pass) {
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt, iter), new TextEncoder().encode(token)));
   return { repo, iter, salt: b64.enc(salt), iv: b64.enc(iv), key: b64.enc(ct) };
 }
+async function unlockAny(a, pass) {
+  const t = pass.trim(), cap = t.charAt(0).toUpperCase() + t.slice(1), low = t.charAt(0).toLowerCase() + t.slice(1);
+  const curly = x => x.replace(/'/g, "\u2019").replace(/"([^"]*)"/g, "\u201c$1\u201d");
+  const tries = [...new Set([pass, t, cap, low, t + " ", cap + " ", curly(t), curly(cap)])];
+  for (const p of tries) { try { return await unlockToken(a, p); } catch { } }
+  throw new Error("wrong");
+}
 async function unlockToken(a, pass) {
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64.dec(a.iv) }, await keyFrom(pass, b64.dec(a.salt), a.iter), b64.dec(a.key));
   return new TextDecoder().decode(pt);
@@ -273,27 +280,42 @@ const today = () => nowIn(S.d.config.timezone).ymd;
 const thisWeek = () => mondayOf(today());
 
 async function boot() {
+  if (location.protocol === "http:" && !/^(localhost|127\.|\[::1\])/.test(location.host)) { location.replace(location.href.replace(/^http:/, "https:")); return; }
   try { const r = await fetch("access.json", { cache: "no-store" }); if (r.ok) S.access = await r.json(); } catch { }
   if (!S.access || !S.access.key) { S.store = new DemoStore(); return start(); }
+  const m = location.hash.match(/[#&]k=([^&]+)/);
+  if (m) {
+    const key = decodeURIComponent(m[1]); history.replaceState(null, "", location.pathname + location.search);
+    if (await openWith(key)) return;
+    if (!ls.get("mm_tok")) return renderLock("That invite link is out of date. Ask for the new one.");
+  }
   const tok = ls.get("mm_tok");
   if (tok) { S.store = new GitHubStore(S.access.repo, tok); return start(); }
   renderLock();
 }
+async function openWith(key) {
+  if (!globalThis.crypto?.subtle || !S.access?.salt) return false;
+  try { const tok = await unlockAny(S.access, key); ls.set("mm_tok", tok); ls.set("mm_key", key.trim()); S.store = new GitHubStore(S.access.repo, tok); start(); return true; }
+  catch { return false; }
+}
+const inviteLink = key => location.href.split(/[?#]/)[0] + "#k=" + encodeURIComponent(key);
 async function start() {
   try { S.d = await S.store.load(); }
-  catch (e) { if (e.message === "auth") { ls.del("mm_tok"); return renderLock("Access expired. Enter the passcode."); } $("#app").innerHTML = `<div class="center"><div class="brandname">Can't load</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
+  catch (e) { if (e.message === "auth") { ls.del("mm_tok"); return renderLock("This phone needs the invite link again."); } $("#app").innerHTML = `<div class="center"><div class="brandname">Can't load</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
   $("#tabs").hidden = false;
   if (!S.d.members.length) S.tab = "settings";
   render();
 }
 function renderLock(msg) {
   $("#tabs").hidden = true;
-  $("#app").innerHTML = `<form class="center" id="lock"><div class="brandname">#ManifestingMillions</div><div class="muted">${esc(msg || "Enter the group passcode")}</div>
-    <input type="password" id="pass" autocomplete="current-password" aria-label="Group passcode" required><button class="btn">Open</button></form>`;
+  $("#app").innerHTML = `<form class="center" id="lock"><div class="brandname">#ManifestingMillions</div><div class="muted">${esc(msg || "Open the invite link from your group chat.")}</div>
+    <input type="text" id="pass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Invite link" placeholder="Or paste the invite link here" required>
+    <button class="btn">Open</button><button type="button" class="btn ghost small" data-act="setup">Set up again</button></form>`;
   $("#lock").onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Opening…";
-    try { const tok = await unlockToken(S.access, $("#pass").value); ls.set("mm_tok", tok); S.store = new GitHubStore(S.access.repo, tok); start(); }
-    catch { renderLock("Wrong passcode. Try again."); }
+    if (!globalThis.crypto?.subtle) return renderLock("Open the https:// link to this app.");
+    const v = $("#pass").value.trim(), m = v.match(/[#&]k=([^&\s]+)/);
+    if (!(await openWith(m ? decodeURIComponent(m[1]) : v))) renderLock("That link doesn't match. Ask for the latest invite link, or tap Set up again.");
   };
 }
 async function save(fn, okMsg, commitMsg) {
@@ -485,7 +507,7 @@ function viewSettings() {
     <label class="f" for="siteUrl">Link to this app, used in emails</label><input type="url" id="siteUrl" value="${esc(c.siteUrl)}" placeholder="${esc(location.href.split(/[?#]/)[0])}">
   </div>
   <button class="btn" style="width:100%;margin-top:6px">Save settings</button></form>
-  ${S.store.demo ? "" : `<button class="btn ghost" style="width:100%;margin-top:10px" data-act="signout">Sign out on this phone</button>`}`;
+  ${S.store.demo ? "" : `${ls.get("mm_key") ? `<h2>Invite</h2><div class="card"><div class="muted">Anyone with this link can open and edit the app. Keep it in the group.</div><pre class="code" id="ilink">${esc(inviteLink(ls.get("mm_key")))}</pre><div class="actions" style="margin-top:8px"><button type="button" class="btn small" data-act="copylink">Copy link</button><a class="btn ghost small alink" href="${waLink("Our lotto app. Tap to open:\n" + inviteLink(ls.get("mm_key")))}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>` : ""}<button class="btn ghost" style="width:100%;margin-top:10px" data-act="signout">Sign out on this phone</button>`}`;
 }
 const seg = (name, opts, val) => opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${v === val ? "checked" : ""}><span>${l}</span></label>`).join("");
 function memberRow(m, i) {
@@ -542,19 +564,22 @@ function whoSheet() {
   sheet(`<h3>Who are you?</h3>${S.d.members.map(m => `<div class="row"><button class="me" style="font-size:16px;color:var(--ink);width:100%;font-weight:700;gap:12px" data-act="iam" data-id="${esc(m.id)}">${ball(m)}${esc(m.name)}</button></div>`).join("")}`);
 }
 function setupSheet() {
-  const s = sheet(`<form><h3>Connect your group</h3><div class="muted">Follow the README first. You need a private data repo and a token for it.</div>
+  const s = sheet(`<form><h3>Connect your group</h3><div class="muted">Follow the README first. You need a private data repo and a token for it. There is no password to choose.</div>
     <label class="f" for="srepo">Data repo (owner/name)</label><input type="text" id="srepo" placeholder="Cee-Bill/mm-data" required pattern="[^/\\s]+/[^/\\s]+">
     <label class="f" for="stok">Token</label><input type="password" id="stok" autocomplete="off" required>
-    <label class="f" for="spass">Group passcode (make it long)</label><input type="text" id="spass" minlength="10" autocomplete="off" required>
     <div id="sout"></div><div class="actions"><button type="button" class="btn ghost" data-act="close">Close</button><button class="btn grow">Create access file</button></div></form>`);
   s.querySelector("form").onsubmit = async e => {
-    e.preventDefault(); const repo = $("#srepo").value.trim(), tok = $("#stok").value.trim(), pass = $("#spass").value, out = $("#sout");
+    e.preventDefault(); const repo = $("#srepo").value.trim(), tok = $("#stok").value.trim(), pass = b64.enc(crypto.getRandomValues(new Uint8Array(18))).replace(/\+/g, "-").replace(/\//g, "_"), out = $("#sout");
     out.innerHTML = `<div class="muted" style="margin-top:10px">Checking…</div>`;
     try {
       const st = new GitHubStore(repo, tok), cur = await st.read();
       if (!cur.data && !(await st.write(defaultData(nowIn("America/Regina").ymd), null, "start"))) throw new Error("Could not write to the repo");
       const txt = JSON.stringify(await lockToken(repo, tok, pass), null, 1), url = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
-      out.innerHTML = `<label class="f">Add this file to the app repo as access.json</label><pre class="code">${esc(txt)}</pre><a class="btn small" style="display:inline-block;text-decoration:none" href="${url}" download="access.json">Download access.json</a>`;
+      ls.set("mm_tok", tok); ls.set("mm_key", pass);
+      const link = inviteLink(pass), wa = waLink(`Our lotto app. Tap to open:\n${link}`);
+      out.innerHTML = `<label class="f">1. Add this file to the app repo as access.json. It replaces any older one.</label><a class="btn small alink" style="display:inline-block" href="${url}" download="access.json">Download access.json</a>
+        <label class="f">2. Send this invite link to the group. It opens the app with no login.</label><pre class="code" id="ilink">${esc(link)}</pre>
+        <div class="actions" style="margin-top:8px"><button type="button" class="btn small" data-act="copylink">Copy link</button><a class="btn ghost small alink" href="${wa}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`;
     } catch (err) { out.innerHTML = `<div style="color:var(--crit);margin-top:10px;font-weight:600">${err.message === "auth" ? "Token can't reach that repo." : esc(err.message)}</div>`; }
   };
 }
@@ -568,7 +593,8 @@ document.addEventListener("click", e => {
   else if (a === "whoami") whoSheet();
   else if (a === "setup") setupSheet();
   else if (a === "iam") { S.me = el.dataset.id; ls.set("mm_me", S.me); S.pick = null; S.extra = null; closeSheet(); render(); }
-  else if (a === "signout") { ls.del("mm_tok"); location.reload(); }
+  else if (a === "copylink") { const t = $("#ilink")?.textContent || inviteLink(ls.get("mm_key") || ""); navigator.clipboard?.writeText(t).then(() => toast("Link copied"), () => toast("Press and hold the link to copy")); }
+  else if (a === "signout") { ls.del("mm_tok"); ls.del("mm_key"); location.reload(); }
   else if (a === "delwin") { if (confirm("Remove this win?")) save(d => d.wins = d.wins.filter(w => w.id !== el.dataset.id), "Removed", "remove win"); }
   else if (a === "swap") {
     const w = el.dataset.wk;
