@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>#ManifestingMillions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --ground:#e9e7f3; --surface:#ffffff; --ink:#191919; --ink2:#666666; --line:#e3e1ea; --brand:#231a4d; --on-brand:#ffffff;
+  --m0:#257de0; --m1:#f47230; --m2:#00b894; --m3:#f2a600; --m4:#ee7fac; --m5:#008a17; --m6:#6a4ce2; --m7:#ec4647;
+  --won:#6a4ce2; --spent:#666666;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --display:"Bricolage Grotesque",ui-rounded,"Segoe UI",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --ground:#100e1a; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#2e2c38; --brand:#cfc6ff; --on-brand:#191919;
+  --m0:#338ced; --m1:#e76624; --m2:#00a888; --m3:#d28e05; --m4:#e24d8b; --m5:#0aac23; --m6:#9887ef; --m7:#eb6263;
+  --won:#9887ef; --spent:#9c9c9c;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 14px}
+.brandname{font:800 22px/1 var(--display);letter-spacing:-.02em;color:var(--brand)}
+.game{font-size:13px;color:var(--ink2)}
+.me{border:0;background:none;padding:0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
+
+/* lotto ball = a member */
+.ball{--c:var(--m0);width:36px;height:36px;border-radius:50%;flex:none;display:inline-grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,0) 46%),var(--c);
+  color:#191919;font:800 14px/1 var(--display)}
+.ball.sm{width:26px;height:26px;font-size:11px}
+.ball.lg{width:64px;height:64px;font-size:26px}
+.ball.white{background:#fff}
+.ball.num{background:var(--surface);border:2px solid var(--c);color:var(--ink);width:32px;height:32px;font-size:13px}
+
+/* the ticket: this week's buyer */
+.ticket{--c:var(--m0);position:relative;background:var(--c);color:#191919;border-radius:18px;overflow:hidden}
+.ticket::before,.ticket::after{content:"";position:absolute;bottom:74px;width:22px;height:22px;border-radius:50%;background:var(--ground)}
+.ticket::before{left:-11px}.ticket::after{right:-11px}
+.t-main{padding:18px 20px 20px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.t-week{font-size:14px;font-weight:600;opacity:.8}
+.t-name{font:800 clamp(40px,13vw,58px)/.95 var(--display);letter-spacing:-.03em;grid-column:1;overflow-wrap:anywhere}
+.t-draws{display:flex;gap:8px;margin-top:8px;grid-column:1/-1;flex-wrap:wrap}
+.draw{background:rgba(255,255,255,.72);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;color:#191919}
+.t-stub{border-top:2px dashed rgba(25,25,25,.45);padding:14px 20px;display:flex;gap:10px;align-items:center;min-height:86px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;background:#fff;color:#191919;white-space:nowrap}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--warn);font-style:normal}
+.pill.good i{background:var(--good)} .pill.crit i{background:var(--crit)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--brand);color:var(--on-brand);min-height:46px}
+.btn.ink{background:#191919;color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.wa{background:#fff;color:#191919}
+.btn.small{padding:7px 12px;min-height:36px;font-size:14px;border-radius:10px}
+.btn.grow{flex:1}
+.btn:disabled{opacity:.45;cursor:default}
+
+h2{font:800 20px/1.1 var(--display);letter-spacing:-.01em;margin:26px 2px 10px}
+.card{background:var(--surface);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px}
+.row + .row{border-top:1px solid var(--line);margin-top:11px;padding-top:11px}
+.row .who{font-weight:700;line-height:1.2}
+.row .when{font-size:13px;color:var(--ink2)}
+.row .sp{flex:1;min-width:0}
+.muted{color:var(--ink2);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--surface);border-radius:16px;padding:12px 14px}
+.tile b{display:block;font:800 26px/1.1 var(--display);letter-spacing:-.02em}
+.tile span{font-size:13px;color:var(--ink2)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--ink2);margin:2px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+svg.chart text{font:12px var(--body);fill:var(--ink2)}
+svg.chart text.val{fill:var(--ink);font-weight:700}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.3;display:none;max-width:220px}
+details.tbl summary{font-size:13px;color:var(--ink2);cursor:pointer;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+td,th{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+.grid52{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}
+.grid52 button{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:transparent;font:700 13px var(--display);padding:0}
+.grid52 button[aria-pressed=true]{background:var(--c,var(--brand));border-color:transparent;color:#191919}
+.grid52 button:disabled{opacity:.3}
+.line{display:flex;gap:6px;flex-wrap:wrap}
+.ball.big{width:40px;height:40px;font-size:16px}
+.ball.lucky{width:40px;height:40px;font-size:16px;background:var(--brand);color:var(--on-brand);box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--brand)}
+.ball.empty{width:40px;height:40px;background:none;border:2px dashed var(--line)}
+.luck{margin-top:12px;font-weight:700;color:var(--brand)}
+.alink{text-align:center;text-decoration:none}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs button{border:0;background:none;padding:10px 0 9px;font-size:12px;font-weight:600;color:var(--ink2);display:grid;justify-items:center;gap:3px}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current=page]{color:var(--brand)}
+
+dialog{border:0;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:auto auto 0;background:var(--surface);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(10,8,25,.55)}
+dialog h3{font:800 22px/1.1 var(--display);margin:0 0 14px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:12px 0 5px}
+input[type=text],input[type=email],input[type=number],input[type=date],input[type=time],input[type=password],input[type=url],select{width:100%;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface);min-height:46px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;text-align:center;padding:10px 6px;border-radius:10px;border:2px solid var(--line);font-weight:600;font-size:14px}
+.seg input:checked + span{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.seg input:focus-visible + span{outline:3px solid var(--brand);outline-offset:2px}
+.actions{display:flex;gap:8px;margin-top:18px}
+.banner{background:var(--brand);color:var(--on-brand);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.banner button{margin-left:auto;background:var(--on-brand);color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;display:none}
+.center{min-height:70vh;display:grid;place-content:center;gap:14px;text-align:center;padding:20px}
+.days{display:flex;gap:5px}
+.days label{flex:1}
+pre.code{background:var(--ground);border-radius:10px;padding:10px;font-size:11px;overflow:auto;max-height:120px;white-space:pre-wrap;word-break:break-all}
+.mrow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.mrow .ins{display:grid;gap:6px}
+.icon{border:2px solid var(--line);background:none;border-radius:10px;width:36px;height:36px;padding:0;font-weight:700}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="center"><div class="brandname">#ManifestingMillions</div><div class="muted">Loading…</div></div></div>
+<nav class="tabs" id="tabs" hidden><div>
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M15 5v14" stroke-dasharray="2 3"/></svg>Week</button>
+  <button data-tab="numbers"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="5"/><circle cx="16" cy="15" r="5"/></svg>Numbers</button>
+  <button data-tab="ledger"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Money</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
+</div></nav>
+<dialog id="sheet"></dialog>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const utc = ymd => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const ymdOf = d => d.toISOString().slice(0, 10);
+const addDays = (ymd, n) => ymdOf(new Date(utc(ymd).getTime() + n * 864e5));
+const mondayOf = ymd => addDays(ymd, -((utc(ymd).getUTCDay() + 6) % 7));
+const fmtDay = ymd => { const d = utc(ymd); return `${DOW[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+const fmtShort = ymd => { const d = utc(ymd); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+const money = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-CA", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const uid = () => Math.random().toString(36).slice(2, 9);
+function nowIn(tz) {
+  let p;
+  try { p = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); }
+  catch { p = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); }
+  const o = Object.fromEntries(p.map(x => [x.type, x.value]));
+  return { ymd: `${o.year}-${o.month}-${o.day}`, hm: `${o.hour}:${o.minute}` };
+}
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } }, del(k) { try { localStorage.removeItem(k); } catch { } } };
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2200); }
+
+/* ---------- defaults ---------- */
+function defaultData(today) {
+  return {
+    config: {
+      groupName: "#ManifestingMillions", game: "Lotto Max", ticketPrice: 6, drawDays: [2, 5],
+      pickCount: 7, maxNumber: 52, timezone: "America/Regina", startDate: mondayOf(today),
+      reminderDay: 1, reminderTime: "09:30", nudgeOnDrawDays: true, backupAlert: true, backupAlertTime: "15:00",
+      smallWinLimit: 100, siteUrl: ""
+    },
+    members: [], overrides: {}, weeks: {}, wins: [], sent: {}
+  };
+}
+
+/* ---------- rotation (same rules as scripts/remind.mjs) ---------- */
+function baseBuyer(d, wk) {
+  const n = d.members.length; if (!n) return null;
+  const i = Math.round((utc(wk) - utc(mondayOf(d.config.startDate))) / (7 * 864e5));
+  return i < 0 ? null : d.members[i % n].id;
+}
+const buyerOf = (d, wk) => { const o = d.overrides[wk]; return (o && d.members.some(m => m.id === o)) ? o : baseBuyer(d, wk); };
+function setBuyer(d, wk, id) { if (baseBuyer(d, wk) === id) delete d.overrides[wk]; else d.overrides[wk] = id; }
+function swapWeeks(d, a, b) { const x = buyerOf(d, a), y = buyerOf(d, b); setBuyer(d, a, y); setBuyer(d, b, x); }
+function backupOf(d, wk) { const me = buyerOf(d, wk); for (let i = 1; i <= d.members.length + 2; i++) { const b = buyerOf(d, addDays(wk, 7 * i)); if (b && b !== me) return b; } return null; }
+function nextTurn(d, id, afterWk) { for (let i = 1; i <= d.members.length * 3; i++) { const w = addDays(afterWk, 7 * i); if (buyerOf(d, w) === id) return w; } return null; }
+const drawDates = (d, wk) => d.config.drawDays.map(x => addDays(wk, (x + 6) % 7)).sort();
+const weekCost = d => d.config.ticketPrice * d.config.drawDays.length;
+function statusOf(d, wk, today) {
+  if (d.weeks[wk]?.bought) return { k: "good", t: "Bought" };
+  const dd = drawDates(d, wk);
+  if (today > dd[dd.length - 1]) return { k: "crit", t: "Missed" };
+  if (today >= dd[0]) return { k: "crit", t: "Buy today" };
+  return { k: "warn", t: "To buy" };
+}
+const member = (d, id) => d.members.find(m => m.id === id) || { id, name: "?", color: 0 };
+const initials = n => (n || "?").trim().slice(0, 2).replace(/^(.)(.)?$/, (_, a, b) => a.toUpperCase() + (b || "").toLowerCase());
+const ball = (m, cls = "") => `<span class="ball ${cls}" style="--c:var(--m${m.color % 8})" aria-hidden="true">${esc(initials(m.name))}</span>`;
+
+/* ---------- storage ---------- */
+class DemoStore {
+  constructor() { this.demo = true; this.data = demoData(); }
+  async load() { return this.data; }
+  async mutate(fn) { fn(this.data); return this.data; }
+}
+class GitHubStore {
+  constructor(repo, token) { this.url = `https://api.github.com/repos/${repo}/contents/data.json`; this.h = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }; }
+  async read() {
+    const r = await fetch(this.url + "?t=" + Date.now(), { headers: this.h, cache: "no-store" });
+    if (r.status === 404) return { data: null, sha: null };
+    if (r.status === 401 || r.status === 403) throw new Error("auth");
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    const j = await r.json();
+    const bytes = Uint8Array.from(atob(j.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+    return { data: JSON.parse(new TextDecoder().decode(bytes)), sha: j.sha };
+  }
+  async write(data, sha, msg) {
+    const bytes = new TextEncoder().encode(JSON.stringify(data, null, 1)); let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const r = await fetch(this.url, { method: "PUT", headers: this.h, body: JSON.stringify({ message: msg, content: btoa(bin), ...(sha ? { sha } : {}) }) });
+    if (r.status === 409 || r.status === 422) return false;
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    return true;
+  }
+  async load() { const { data } = await this.read(); return normalize(data || defaultData(nowIn("America/Regina").ymd)); }
+  async mutate(fn, msg = "update") {
+    for (let i = 0; i < 4; i++) {
+      const { data, sha } = await this.read();
+      const d = normalize(data || defaultData(nowIn("America/Regina").ymd)); fn(d);
+      if (await this.write(d, sha, msg)) return d;
+    }
+    throw new Error("Could not save. Try again.");
+  }
+}
+function normalize(d) { const b = defaultData(nowIn("America/Regina").ymd); d.config = { ...b.config, ...(d.config || {}) }; for (const k of ["members", "wins"]) d[k] ||= []; for (const k of ["overrides", "weeks", "sent"]) d[k] ||= {}; return d; }
+
+function demoData() {
+  const today = nowIn("America/Regina").ymd, d = defaultData(today);
+  d.config.startDate = addDays(mondayOf(today), -42);
+  d.members = ["Ada", "Bola", "Cara", "Dee", "Efe"].map((name, i) => ({ id: "m" + i, name, email: "", color: i }));
+  for (let i = 0; i < 6; i++) { const wk = addDays(d.config.startDate, 7 * i); d.weeks[wk] = { bought: { by: buyerOf(d, wk), at: addDays(wk, 0), where: i % 2 ? "app" : "store", picks: "random", amount: 12, pot: 0 } }; }
+  d.wins = [{ id: "w1", date: addDays(d.config.startDate, 9), amount: 20, note: "Tue draw", rolled: true }, { id: "w2", date: addDays(d.config.startDate, 29), amount: 5, note: "Free play", rolled: true }];
+  const wk = mondayOf(today); d.weeks[wk] = { ask: true, numbers: { m0: 24, m1: 11, m3: 11 } };
+  return d;
+}
+
+/* ---------- passcode-locked access ---------- */
+const b64 = { enc: u => btoa(String.fromCharCode(...u)), dec: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+async function keyFrom(pass, salt, iter) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lockToken(repo, token, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt, iter), new TextEncoder().encode(token)));
+  return { repo, iter, salt: b64.enc(salt), iv: b64.enc(iv), key: b64.enc(ct) };
+}
+async function unlockToken(a, pass) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64.dec(a.iv) }, await keyFrom(pass, b64.dec(a.salt), a.iter), b64.dec(a.key));
+  return new TextDecoder().decode(pt);
+}
+
+/* ---------- app state ---------- */
+const S = { store: null, d: null, tab: "home", me: ls.get("mm_me"), access: null, pick: null, extra: null, swapFrom: null };
+const today = () => nowIn(S.d.config.timezone).ymd;
+const thisWeek = () => mondayOf(today());
+
+async function boot() {
+  try { const r = await fetch("access.json", { cache: "no-store" }); if (r.ok) S.access = await r.json(); } catch { }
+  if (!S.access || !S.access.key) { S.store = new DemoStore(); return start(); }
+  const tok = ls.get("mm_tok");
+  if (tok) { S.store = new GitHubStore(S.access.repo, tok); return start(); }
+  renderLock();
+}
+async function start() {
+  try { S.d = await S.store.load(); }
+  catch (e) { if (e.message === "auth") { ls.del("mm_tok"); return renderLock("Access expired. Enter the passcode."); } $("#app").innerHTML = `<div class="center"><div class="brandname">Can't load</div><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
+  $("#tabs").hidden = false;
+  if (!S.d.members.length) S.tab = "settings";
+  render();
+}
+function renderLock(msg) {
+  $("#tabs").hidden = true;
+  $("#app").innerHTML = `<form class="center" id="lock"><div class="brandname">#ManifestingMillions</div><div class="muted">${esc(msg || "Enter the group passcode")}</div>
+    <input type="password" id="pass" autocomplete="current-password" aria-label="Group passcode" required><button class="btn">Open</button></form>`;
+  $("#lock").onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Opening…";
+    try { const tok = await unlockToken(S.access, $("#pass").value); ls.set("mm_tok", tok); S.store = new GitHubStore(S.access.repo, tok); start(); }
+    catch { renderLock("Wrong passcode. Try again."); }
+  };
+}
+async function save(fn, okMsg, commitMsg) {
+  try { S.d = await S.store.mutate(fn, commitMsg || okMsg || "update"); if (okMsg) toast(okMsg); }
+  catch (e) { toast(e.message === "auth" ? "Access expired" : e.message); }
+  render();
+}
+
+/* ---------- render ---------- */
+function render() {
+  const d = S.d, c = d.config;
+  document.title = c.groupName;
+  const me = d.members.find(m => m.id === S.me);
+  let h = "";
+  if (S.store.demo) h += `<div class="banner">Demo data<button class="btn small" data-act="setup">Set up</button></div>`;
+  h += `<header class="top"><div><div class="brandname">${esc(c.groupName)}</div><div class="game">${esc(c.game)}, ${c.drawDays.map(x => DOW[x]).join(" + ")}</div></div>
+    ${d.members.length ? `<button class="me" data-act="whoami" aria-label="Change who I am">${me ? ball(me, "sm") + esc(me.name) : "Who are you?"}</button>` : ""}</header>`;
+  h += ({ home: viewHome, numbers: viewNumbers, ledger: viewLedger, settings: viewSettings })[S.tab]();
+  $("#app").innerHTML = h;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.toggleAttribute("aria-current", false) || (b.dataset.tab === S.tab && b.setAttribute("aria-current", "page")));
+  if (S.tab === "ledger") wireCharts();
+}
+function waLink(text) { return "https://wa.me/?text=" + encodeURIComponent(text); }
+function siteUrl() { return S.d.config.siteUrl || location.href.split(/[?#]/)[0]; }
+
+function viewHome() {
+  const d = S.d, t = today(), wk = thisWeek();
+  if (!d.members.length) return `<div class="card">Add your members in Settings to get started.</div>`;
+  if (utc(wk) < utc(mondayOf(d.config.startDate))) {
+    const s = mondayOf(d.config.startDate), m = member(d, buyerOf(d, s));
+    return `<div class="card row">${ball(m)}<div><div class="who">${esc(m.name)} starts</div><div class="when">Week of ${fmtDay(s)}</div></div></div>` + upcoming(s, 0, "First 5 weeks");
+  }
+  const m = member(d, buyerOf(d, wk)), st = statusOf(d, wk, t), w = d.weeks[wk] || {}, dd = drawDates(d, wk), bk = member(d, backupOf(d, wk));
+  const drawTxt = dd.map(fmtDay).join(" + ");
+  let stub;
+  if (w.bought) {
+    const b = w.bought, msg = `✅ ${d.config.groupName}\n${d.config.game} for ${drawTxt} is bought.\nBuyer: ${member(d, b.by).name} (${b.where}, ${b.picks === "group" ? "our numbers" : "random numbers"})\nProof below 👇`;
+    stub = `<span class="pill good"><i></i>Bought</span><span class="sp" style="flex:1;font-size:13px;font-weight:600">${esc(b.where === "app" ? "In the app" : "In store")}, ${b.picks === "group" ? "group picks" : "random"}</span><a class="btn wa small" href="${waLink(msg)}" target="_blank" rel="noopener">Share proof</a>`;
+  } else {
+    stub = `<span class="pill ${st.k}"><i></i>${st.t}</span><button class="btn ink grow" data-act="buy">Mark bought</button>`;
+  }
+  let h = `<section class="ticket" style="--c:var(--m${m.color % 8})" aria-label="This week's buyer">
+    <div class="t-main"><div class="t-week">This week's buyer</div><div style="grid-row:1/3;grid-column:2">${ball(m, "lg white")}</div>
+      <div class="t-name">${esc(m.name)}</div>
+      <div class="t-draws">${dd.map(x => `<span class="draw">${fmtDay(x)}</span>`).join("")}<span class="draw">${money(weekCost(d))}</span></div></div>
+    <div class="t-stub">${stub}</div></section>`;
+  if (!w.bought && bk.id !== m.id) h += `<div class="muted" style="margin:8px 4px 0">If ${esc(m.name)} can't, ${esc(bk.name)} steps in.</div>`;
+  if (w.bought?.coveredFor) h += `<div class="muted" style="margin:8px 4px 0">${esc(member(d, w.bought.by).name)} bought for ${esc(member(d, w.bought.coveredFor).name)}, so they traded weeks.</div>`;
+  return h + upcoming(wk, 1, "Next 4 weeks");
+}
+function upcoming(fromWk, offset, title) {
+  const d = S.d; let h = `<h2>${title}</h2><div class="card">`;
+  for (let i = offset; i < offset + (offset ? 4 : 5); i++) {
+    const wk = addDays(fromWk, 7 * i), m = member(d, buyerOf(d, wk)), dd = drawDates(d, wk), sel = S.swapFrom === wk;
+    h += `<div class="row">${ball(m)}<div class="sp"><div class="who">${esc(m.name)}${m.id === S.me ? " (you)" : ""}</div><div class="when">${dd.map(fmtShort).join(" + ")}</div></div>
+      <button class="btn ghost small" data-act="swap" data-wk="${wk}" ${sel ? 'style="border-color:var(--brand)"' : ""}>${S.swapFrom ? (sel ? "Cancel" : "Swap here") : "Swap"}</button></div>`;
+  }
+  return h + `</div>${S.swapFrom ? `<div class="muted" style="margin:0 4px">Now tap the week to trade with.</div>` : ""}`;
+}
+
+function groupLine(d, wk) {
+  const w = d.weeks[wk] || {}, c = d.config, picks = w.numbers || {}, by = {};
+  for (const m of d.members) { const n = picks[m.id]; if (typeof n === "number") (by[n] ||= []).push(m); }
+  const chosen = Object.keys(by).map(Number).slice(0, c.pickCount), need = Math.max(0, c.pickCount - chosen.length);
+  const extra = (w.extra || []).filter(n => !by[n]).slice(0, need);
+  const line = [...chosen.map(n => ({ n, who: by[n] })), ...extra.map(n => ({ n, who: [] }))].sort((a, b) => a.n - b.n);
+  return { line, need, missing: need - extra.length, picks, lucky: line.filter(x => x.who.length > 1), waiting: d.members.filter(m => typeof picks[m.id] !== "number") };
+}
+const names = ms => ms.map(m => m.name).join(ms.length === 2 ? " and " : ", ");
+function viewNumbers() {
+  const d = S.d, c = d.config, wk = thisWeek(), w = d.weeks[wk] || {}, buyer = member(d, buyerOf(d, wk));
+  if (!d.members.length) return `<div class="card">Add members first.</div>`;
+  if (!w.ask) return `<h2>This week: random numbers</h2><div class="card"><div class="row">${ball(buyer)}<div class="sp"><div class="who">${esc(buyer.name)} is buying</div><div class="when">The machine picks the numbers</div></div></div></div>
+    <button class="btn" style="width:100%" data-act="ask">Pick our own numbers this week</button>`;
+  const G = groupLine(d, wk), meM = d.members.find(m => m.id === S.me), done = !G.waiting.length && !G.missing;
+  const lineTxt = G.line.map(x => x.n).join("  ");
+  const askMsg = `🎱 ${c.groupName}\nPick your number for this week:\n${siteUrl()}`, lineMsg = `🎱 ${c.groupName}\nOur numbers this week:\n${lineTxt}`;
+  let h = `<h2>This week's line</h2><div class="card"><div class="line">`;
+  h += G.line.map(x => x.who.length > 1 ? `<span class="ball lucky" title="Picked by ${esc(names(x.who))}">${x.n}</span>` : `<span class="ball num big" style="--c:${x.who.length ? `var(--m${x.who[0].color % 8})` : "var(--ink2)"}">${x.n}</span>`).join("");
+  for (let k = G.line.length; k < c.pickCount; k++) h += `<span class="ball empty" aria-label="Not picked yet"></span>`;
+  h += `</div>`;
+  for (const x of G.lucky) h += `<div class="luck">Lucky ${x.n}! ${esc(names(x.who))} picked the same number.</div>`;
+  h += `<div class="muted" style="margin-top:8px">${done ? "The line is ready." : G.waiting.length ? `Waiting for ${esc(names(G.waiting))}.` : `${esc(buyer.name)} adds ${G.missing} more.`}</div></div>`;
+  h += `<div class="card">` + d.members.map(m => { const n = G.picks[m.id]; return `<div class="row">${ball(m, "sm")}<div class="sp who">${esc(m.name)}</div>${typeof n === "number" ? `<span class="ball num sm" style="--c:var(--m${m.color % 8})">${n}</span>` : `<span class="muted">Waiting</span>`}</div>`; }).join("") + `</div>`;
+  h += `<div class="actions" style="margin:0 0 10px">${done ? `<a class="btn grow alink" href="${waLink(lineMsg)}" target="_blank" rel="noopener">Send the line on WhatsApp</a>` : `<a class="btn grow alink" href="${waLink(askMsg)}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn ghost" data-act="unask">Use random instead</button></div>`;
+  if (!meM) return h + `<button class="btn" style="width:100%" data-act="whoami">Choose your name to pick</button>`;
+  const mine = S.pick ?? (typeof G.picks[S.me] === "number" ? G.picks[S.me] : null);
+  h += `<h2>Your number</h2><div class="card" style="--c:var(--m${meM.color % 8})"><div class="grid52">`;
+  for (let i = 1; i <= c.maxNumber; i++) h += `<button data-act="num" data-n="${i}" aria-pressed="${mine === i}">${i}</button>`;
+  h += `</div><button class="btn" style="width:100%" data-act="savenum" ${mine && mine !== G.picks[S.me] ? "" : "disabled"}>Save my number</button></div>`;
+  if (S.me === buyer.id && G.need > 0) {
+    const ex = S.extra || (w.extra || []).filter(n => !G.line.some(x => x.n === n && x.who.length));
+    h += `<h2>Add ${G.need} more</h2><div class="card"><div class="muted">You're buying, so you fill the rest. ${ex.length} of ${G.need} picked.</div><div class="grid52">`;
+    for (let i = 1; i <= c.maxNumber; i++) { const taken = G.line.some(x => x.n === i && x.who.length); h += `<button data-act="xnum" data-n="${i}" aria-pressed="${ex.includes(i)}" ${taken ? "disabled" : ""}>${i}</button>`; }
+    h += `</div><div class="actions"><button class="btn ghost" data-act="xrand">Random</button><button class="btn grow" data-act="savex" ${ex.length === G.need ? "" : "disabled"}>Save</button></div></div>`;
+  }
+  return h;
+}
+
+/* ---------- money ---------- */
+function ledger() {
+  const d = S.d, per = Object.fromEntries(d.members.map(m => [m.id, 0])); let spent = 0, potUsed = 0;
+  const weeks = Object.keys(d.weeks).filter(k => d.weeks[k].bought).sort();
+  for (const k of weeks) { const b = d.weeks[k].bought; per[b.by] = (per[b.by] || 0) + (+b.amount || 0); spent += +b.amount || 0; potUsed += +b.pot || 0; }
+  const won = d.wins.reduce((s, w) => s + (+w.amount || 0), 0), rolled = d.wins.filter(w => w.rolled).reduce((s, w) => s + (+w.amount || 0), 0);
+  return { per, spent, won, pot: rolled - potUsed, weeks };
+}
+function viewLedger() {
+  const d = S.d, L = ledger();
+  let h = `<div class="tiles"><div class="tile"><b>${money(L.spent)}</b><span>Spent</span></div><div class="tile"><b>${money(L.won)}</b><span>Won</span></div><div class="tile"><b>${money(L.pot)}</b><span>In the pot</span></div></div>`;
+  h += `<h2>Spent by member</h2><div class="card">${barChart(L)}<details class="tbl"><summary>Table</summary><table><tr><th>Member</th><th class="n">Weeks</th><th class="n">Spent</th></tr>${d.members.map(m => `<tr><td>${esc(m.name)}</td><td class="n">${L.weeks.filter(k => d.weeks[k].bought.by === m.id).length}</td><td class="n">${money(L.per[m.id] || 0)}</td></tr>`).join("")}</table></details></div>`;
+  h += `<h2>Spent vs won</h2><div class="card">${lineChart(L)}</div>`;
+  h += `<h2>Wins</h2><div class="card">${d.wins.length ? [...d.wins].sort((a, b) => b.date.localeCompare(a.date)).map(w => `<div class="row"><div class="sp"><div class="who">${money(+w.amount)}</div><div class="when">${fmtShort(w.date)}${w.note ? ", " + esc(w.note) : ""}</div></div><span class="muted">${w.rolled ? "Added to the pot" : `${money(w.amount / Math.max(1, d.members.length))} each`}</span><button class="icon" data-act="delwin" data-id="${w.id}" aria-label="Remove win">×</button></div>`).join("") : `<div class="muted">No wins yet.</div>`}</div>
+    <button class="btn" style="width:100%" data-act="win">Add a win</button>
+    <div class="muted" style="margin:10px 4px">Wins below ${money(d.config.smallWinLimit)} stay in the pot for extra tickets. Bigger wins are split ${d.members.length} ways.</div>`;
+  h += `<h2>History</h2><div class="card">${L.weeks.length ? [...L.weeks].reverse().slice(0, 12).map(k => { const b = d.weeks[k].bought, m = member(d, b.by); return `<div class="row">${ball(m, "sm")}<div class="sp"><div class="who">${esc(m.name)}</div><div class="when">Week of ${fmtShort(k)}, ${esc(b.where)}, ${b.picks === "group" ? "group picks" : "random"}</div></div><span class="muted">${money(+b.amount)}</span></div>`; }).join("") : `<div class="muted">Nothing bought yet.</div>`}</div>`;
+  return h;
+}
+function barChart(L) {
+  const d = S.d, ms = d.members, max = Math.max(weekCost(d), ...ms.map(m => L.per[m.id] || 0)), rowH = 34, W = 340, left = 64, right = 52, H = ms.length * rowH;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Amount spent by each member">`;
+  ms.forEach((m, i) => {
+    const v = L.per[m.id] || 0, w = Math.max(v ? 4 : 0, (W - left - right) * v / max), y = i * rowH + 7;
+    s += `<text x="0" y="${y + 14}">${esc(m.name.slice(0, 9))}</text><line x1="${left}" x2="${left}" y1="${y - 4}" y2="${y + 24}" stroke="var(--line)"/>
+      <path d="M${left} ${y}h${Math.max(0, w - 4)}a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H${left}z" fill="var(--m${m.color % 8})"/>
+      <text class="val" x="${left + w + 6}" y="${y + 14}">${money(v)}</text>
+      <rect x="0" y="${i * rowH}" width="${W}" height="${rowH}" fill="transparent" data-tip="${esc(m.name)}: ${money(v)}"/>`;
+  });
+  return s + `</svg>`;
+}
+function lineChart(L) {
+  const d = S.d; if (L.weeks.length < 2) return `<div class="muted">The chart appears after two weeks.</div>`;
+  const first = L.weeks[0], last = mondayOf(today()) > L.weeks[L.weeks.length - 1] ? mondayOf(today()) : L.weeks[L.weeks.length - 1];
+  const n = Math.round((utc(last) - utc(first)) / (7 * 864e5)) + 1, pts = []; let sp = 0, wn = 0;
+  for (let i = 0; i < n; i++) { const wk = addDays(first, 7 * i), b = d.weeks[wk]?.bought; if (b) sp += +b.amount || 0; wn += d.wins.filter(w => mondayOf(w.date) === wk).reduce((s, w) => s + (+w.amount || 0), 0); pts.push({ wk, sp, wn }); }
+  const W = 340, H = 170, l = 34, r = 50, t = 10, b = 24, max = Math.max(sp, wn, 1), nice = Math.ceil(max / 4 / 5) * 5 * 4;
+  const x = i => l + (W - l - r) * (n === 1 ? 0 : i / (n - 1)), y = v => t + (H - t - b) * (1 - v / nice);
+  let s = `<div class="legend"><span><i style="background:var(--spent)"></i>Spent</span><span><i style="background:var(--won)"></i>Won</span></div><svg class="chart" id="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Total spent and total won, week by week">`;
+  for (let g = 0; g <= 4; g++) { const v = nice * g / 4; s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${y(v) + 4}" text-anchor="end">$${v}</text>`; }
+  const path = k => pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
+  s += `<path d="${path("sp")}" fill="none" stroke="var(--spent)" stroke-width="2" stroke-linejoin="round"/><path d="${path("wn")}" fill="none" stroke="var(--won)" stroke-width="2" stroke-linejoin="round"/>`;
+  const e = pts[n - 1], gap = Math.abs(y(e.sp) - y(e.wn)) < 14;
+  s += `<circle cx="${x(n - 1)}" cy="${y(e.sp)}" r="4" fill="var(--spent)" stroke="var(--surface)" stroke-width="2"/><circle cx="${x(n - 1)}" cy="${y(e.wn)}" r="4" fill="var(--won)" stroke="var(--surface)" stroke-width="2"/>
+    <text class="val" x="${x(n - 1) + 8}" y="${y(e.sp) + (gap ? -3 : 4)}">${money(e.sp)}</text><text class="val" x="${x(n - 1) + 8}" y="${y(e.wn) + (gap ? 12 : 4)}">${money(e.wn)}</text>
+    <text x="${l}" y="${H - 4}">${fmtShort(first)}</text><text x="${W - r}" y="${H - 4}" text-anchor="end">${fmtShort(last)}</text>
+    <line id="lcx" y1="${t}" y2="${H - b}" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/><rect id="lch" x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="transparent"/></svg>
+    <details class="tbl"><summary>Table</summary><table><tr><th>Week of</th><th class="n">Spent</th><th class="n">Won</th></tr>${pts.map(p => `<tr><td>${fmtShort(p.wk)}</td><td class="n">${money(p.sp)}</td><td class="n">${money(p.wn)}</td></tr>`).join("")}</table></details>`;
+  lineChart.pts = pts; lineChart.geo = { l, r, W, n };
+  return s;
+}
+function showTip(html, cx, cy) { const t = $("#tip"); t.innerHTML = html; t.style.display = "block"; const w = t.offsetWidth; t.style.left = Math.max(6, Math.min(innerWidth - w - 6, cx - w / 2)) + "px"; t.style.top = Math.max(6, cy - t.offsetHeight - 14) + "px"; }
+function hideTip() { $("#tip").style.display = "none"; }
+function wireCharts() {
+  document.querySelectorAll("[data-tip]").forEach(el => { el.onpointermove = e => showTip(esc(el.dataset.tip), e.clientX, e.clientY); el.onpointerleave = hideTip; });
+  const hit = $("#lch"); if (!hit) return;
+  const { l, r, W, n } = lineChart.geo, pts = lineChart.pts, line = $("#lcx");
+  hit.onpointermove = e => {
+    const bb = $("#lc").getBoundingClientRect(), sx = (e.clientX - bb.left) * W / bb.width, i = Math.max(0, Math.min(n - 1, Math.round((sx - l) / (W - l - r) * (n - 1)))), px = l + (W - l - r) * i / Math.max(1, n - 1);
+    line.setAttribute("x1", px); line.setAttribute("x2", px); line.setAttribute("visibility", "visible");
+    showTip(`Week of ${fmtShort(pts[i].wk)}<br>Spent ${money(pts[i].sp)}<br>Won ${money(pts[i].wn)}`, bb.left + px * bb.width / W, bb.top + 10);
+  };
+  hit.onpointerleave = () => { line.setAttribute("visibility", "hidden"); hideTip(); };
+}
+
+/* ---------- settings ---------- */
+function viewSettings() {
+  const d = S.d, c = d.config, dis = S.store.demo ? "" : "";
+  const dayOpts = sel => DOW.map((n, i) => `<option value="${i}" ${i === sel ? "selected" : ""}>${n}</option>`).join("");
+  return `<form id="cfg">
+  <h2>Members</h2><div class="card"><div id="mlist">${d.members.map((m, i) => memberRow(m, i)).join("")}</div>
+    <button type="button" class="btn ghost small" data-act="addmember">Add member</button><div class="muted" style="margin-top:8px">People buy in this order.</div></div>
+  <h2>Reminders</h2><div class="card">
+    <label class="f" for="reminderDay">Remind the buyer on</label><select id="reminderDay">${dayOpts(c.reminderDay)}</select>
+    <label class="f" for="reminderTime">Time</label><input type="time" id="reminderTime" value="${esc(c.reminderTime)}">
+    <label class="f">Remind again on draw days</label><div class="seg">${seg("nudgeOnDrawDays", [["1", "On"], ["0", "Off"]], c.nudgeOnDrawDays ? "1" : "0")}</div>
+    <label class="f">Email everyone if it isn't bought by the first draw</label><div class="seg">${seg("backupAlert", [["1", "On"], ["0", "Off"]], c.backupAlert ? "1" : "0")}</div>
+    <label class="f" for="backupAlertTime">Send that email at</label><input type="time" id="backupAlertTime" value="${esc(c.backupAlertTime)}">
+  </div>
+  <h2>Game</h2><div class="card">
+    <label class="f" for="groupName">Group name</label><input type="text" id="groupName" value="${esc(c.groupName)}">
+    <label class="f" for="game">Game</label><input type="text" id="game" value="${esc(c.game)}">
+    <label class="f">Draw days</label><div class="days seg">${DOW.map((n, i) => `<label><input type="checkbox" name="drawDays" value="${i}" ${c.drawDays.includes(i) ? "checked" : ""}><span>${n.slice(0, 2)}</span></label>`).join("")}</div>
+    <label class="f" for="ticketPrice">Price per draw ($)</label><input type="number" id="ticketPrice" min="0" step="0.5" value="${c.ticketPrice}">
+    <label class="f" for="startDate">First week starts</label><input type="date" id="startDate" value="${esc(c.startDate)}">
+    <label class="f" for="smallWinLimit">Wins below this stay in the pot ($)</label><input type="number" id="smallWinLimit" min="0" value="${c.smallWinLimit}">
+    <label class="f" for="pickCount">Numbers on a line</label><input type="number" id="pickCount" min="1" max="10" value="${c.pickCount}">
+    <label class="f" for="maxNumber">Highest number</label><input type="number" id="maxNumber" min="10" max="99" value="${c.maxNumber}">
+    <label class="f" for="timezone">Time zone</label><input type="text" id="timezone" value="${esc(c.timezone)}">
+    <label class="f" for="siteUrl">Link to this app, used in emails</label><input type="url" id="siteUrl" value="${esc(c.siteUrl)}" placeholder="${esc(location.href.split(/[?#]/)[0])}">
+  </div>
+  <button class="btn" style="width:100%;margin-top:6px">Save settings</button></form>
+  ${S.store.demo ? "" : `<button class="btn ghost" style="width:100%;margin-top:10px" data-act="signout">Sign out on this phone</button>`}`;
+}
+const seg = (name, opts, val) => opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${v === val ? "checked" : ""}><span>${l}</span></label>`).join("");
+function memberRow(m, i) {
+  return `<div class="mrow" data-id="${esc(m.id)}" data-color="${m.color}">${ball(m)}<div class="ins"><input type="text" name="mname" value="${esc(m.name)}" placeholder="Name" aria-label="Name" required><input type="email" name="memail" value="${esc(m.email || "")}" placeholder="Email for reminders" aria-label="Email"></div>
+    <div style="display:grid;gap:4px"><button type="button" class="icon" data-act="mup" aria-label="Move up">↑</button><button type="button" class="icon" data-act="mdel" aria-label="Remove">×</button></div></div>`;
+}
+function readSettings() {
+  const g = id => $("#" + id).value, c = {};
+  c.groupName = g("groupName").trim() || "#ManifestingMillions"; c.game = g("game").trim() || "Lotto";
+  c.drawDays = [...document.querySelectorAll("[name=drawDays]:checked")].map(x => +x.value);
+  if (!c.drawDays.length) throw new Error("Pick at least one draw day");
+  c.ticketPrice = +g("ticketPrice") || 0; c.startDate = mondayOf(g("startDate") || today());
+  c.smallWinLimit = +g("smallWinLimit") || 0; c.pickCount = Math.max(1, +g("pickCount") || 7); c.maxNumber = Math.max(c.pickCount, +g("maxNumber") || 52);
+  c.timezone = g("timezone").trim() || "America/Regina";
+  try { new Intl.DateTimeFormat("en", { timeZone: c.timezone }); } catch { throw new Error("Unknown time zone"); }
+  c.siteUrl = g("siteUrl").trim(); c.reminderDay = +g("reminderDay"); c.reminderTime = g("reminderTime") || "09:30"; c.backupAlertTime = g("backupAlertTime") || "15:00";
+  c.nudgeOnDrawDays = $("[name=nudgeOnDrawDays]:checked").value === "1"; c.backupAlert = $("[name=backupAlert]:checked").value === "1";
+  const members = [...document.querySelectorAll("#mlist .mrow")].map(r => ({ id: r.dataset.id, name: r.querySelector("[name=mname]").value.trim(), email: r.querySelector("[name=memail]").value.trim(), color: +r.dataset.color })).filter(m => m.name);
+  return { c, members };
+}
+
+/* ---------- sheets ---------- */
+function sheet(html) { const s = $("#sheet"); s.innerHTML = html; if (!s.open) s.showModal(); return s; }
+function closeSheet() { $("#sheet").close(); }
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet" || e.target.dataset.act === "close") closeSheet(); });
+
+function buySheet() {
+  const d = S.d, wk = thisWeek(), sched = buyerOf(d, wk), L = ledger(), cost = weekCost(d), ask = d.weeks[wk]?.ask;
+  const s = sheet(`<form id="buyf"><h3>Mark bought</h3>
+    <label class="f" for="by">Who bought it? Pick their name if you're marking it for them.</label><select id="by">${d.members.map(m => `<option value="${esc(m.id)}" ${m.id === sched ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
+    <label class="f">Where</label><div class="seg">${seg("where", [["store", "Store"], ["app", "App"]], "store")}</div>
+    <label class="f">Numbers</label><div class="seg">${seg("picks", [["random", "Random"], ["group", "Group picks"]], ask ? "group" : "random")}</div>
+    <label class="f" for="amount">Amount paid ($)</label><input type="number" id="amount" min="0" step="0.5" value="${cost}">
+    ${L.pot > 0 ? `<label class="f" for="pot">Used from the pot ($). ${money(L.pot)} available</label><input type="number" id="pot" min="0" max="${L.pot}" step="0.5" value="0">` : ""}
+    <div class="actions"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn grow">Save</button></div></form>`);
+  s.querySelector("form").onsubmit = e => {
+    e.preventDefault(); const by = $("#by").value, where = $("[name=where]:checked").value, picks = $("[name=picks]:checked").value, amount = +$("#amount").value || 0, pot = +($("#pot")?.value || 0);
+    closeSheet();
+    save(d => {
+      const w = d.weeks[wk] ||= {}, s0 = buyerOf(d, wk); if (w.bought) return;
+      w.bought = { by, at: nowIn(d.config.timezone).ymd, where, picks, amount, pot };
+      if (by !== s0) { const nx = nextTurn(d, by, wk); setBuyer(d, wk, by); if (nx) setBuyer(d, nx, s0); w.bought.coveredFor = s0; }
+    }, "Bought", `bought ${wk}`);
+  };
+}
+function winSheet() {
+  const s = sheet(`<form><h3>Add a win</h3><label class="f" for="wamt">Amount ($)</label><input type="number" id="wamt" min="0" step="0.01" required>
+    <label class="f" for="wdate">Draw date</label><input type="date" id="wdate" value="${today()}" required>
+    <label class="f" for="wnote">Note</label><input type="text" id="wnote" placeholder="Free play, Tue draw…" maxlength="60">
+    <div class="actions"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn grow">Save</button></div></form>`);
+  s.querySelector("form").onsubmit = e => { e.preventDefault(); const amount = +$("#wamt").value || 0, date = $("#wdate").value, note = $("#wnote").value.trim(); closeSheet(); save(d => d.wins.push({ id: uid(), date, amount, note, rolled: amount < d.config.smallWinLimit }), "Win added", "win"); };
+}
+function whoSheet() {
+  sheet(`<h3>Who are you?</h3>${S.d.members.map(m => `<div class="row"><button class="me" style="font-size:16px;color:var(--ink);width:100%;font-weight:700;gap:12px" data-act="iam" data-id="${esc(m.id)}">${ball(m)}${esc(m.name)}</button></div>`).join("")}`);
+}
+function setupSheet() {
+  const s = sheet(`<form><h3>Connect your group</h3><div class="muted">Follow the README first. You need a private data repo and a token for it.</div>
+    <label class="f" for="srepo">Data repo (owner/name)</label><input type="text" id="srepo" placeholder="Cee-Bill/mm-data" required pattern="[^/\\s]+/[^/\\s]+">
+    <label class="f" for="stok">Token</label><input type="password" id="stok" autocomplete="off" required>
+    <label class="f" for="spass">Group passcode (make it long)</label><input type="text" id="spass" minlength="10" autocomplete="off" required>
+    <div id="sout"></div><div class="actions"><button type="button" class="btn ghost" data-act="close">Close</button><button class="btn grow">Create access file</button></div></form>`);
+  s.querySelector("form").onsubmit = async e => {
+    e.preventDefault(); const repo = $("#srepo").value.trim(), tok = $("#stok").value.trim(), pass = $("#spass").value, out = $("#sout");
+    out.innerHTML = `<div class="muted" style="margin-top:10px">Checking…</div>`;
+    try {
+      const st = new GitHubStore(repo, tok), cur = await st.read();
+      if (!cur.data && !(await st.write(defaultData(nowIn("America/Regina").ymd), null, "start"))) throw new Error("Could not write to the repo");
+      const txt = JSON.stringify(await lockToken(repo, tok, pass), null, 1), url = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
+      out.innerHTML = `<label class="f">Add this file to the app repo as access.json</label><pre class="code">${esc(txt)}</pre><a class="btn small" style="display:inline-block;text-decoration:none" href="${url}" download="access.json">Download access.json</a>`;
+    } catch (err) { out.innerHTML = `<div style="color:var(--crit);margin-top:10px;font-weight:600">${err.message === "auth" ? "Token can't reach that repo." : esc(err.message)}</div>`; }
+  };
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-tab]"); if (tab) { S.tab = tab.dataset.tab; S.swapFrom = null; S.pick = null; S.extra = null; scrollTo(0, 0); return render(); }
+  const el = e.target.closest("[data-act]"); if (!el) return; const a = el.dataset.act, d = S.d, wk = d && thisWeek();
+  if (a === "buy") buySheet();
+  else if (a === "win") winSheet();
+  else if (a === "whoami") whoSheet();
+  else if (a === "setup") setupSheet();
+  else if (a === "iam") { S.me = el.dataset.id; ls.set("mm_me", S.me); S.pick = null; S.extra = null; closeSheet(); render(); }
+  else if (a === "signout") { ls.del("mm_tok"); location.reload(); }
+  else if (a === "delwin") { if (confirm("Remove this win?")) save(d => d.wins = d.wins.filter(w => w.id !== el.dataset.id), "Removed", "remove win"); }
+  else if (a === "swap") {
+    const w = el.dataset.wk;
+    if (!S.swapFrom) { S.swapFrom = w; render(); }
+    else if (S.swapFrom === w) { S.swapFrom = null; render(); }
+    else { const from = S.swapFrom; S.swapFrom = null; save(d => swapWeeks(d, from, w), "Weeks swapped", `swap ${from} ${w}`); }
+  }
+  else if (a === "ask") save(d => (d.weeks[wk] ||= {}).ask = true, "Group picks on", "ask numbers");
+  else if (a === "unask") save(d => { if (d.weeks[wk]) d.weeks[wk].ask = false; }, "Random it is", "random");
+  else if (a === "num") { S.pick = +el.dataset.n; const y = scrollY; render(); scrollTo(0, y); }
+  else if (a === "savenum") { const n = S.pick, me = S.me; S.pick = null; save(d => { const w = d.weeks[wk] ||= {}; if (Array.isArray(Object.values(w.numbers || {})[0])) w.numbers = {}; (w.numbers ||= {})[me] = n; }, "Number saved", "number"); }
+  else if (a === "xnum" || a === "xrand") {
+    const G = groupLine(d, wk), taken = new Set(G.line.filter(x => x.who.length).map(x => x.n));
+    S.extra ||= (d.weeks[wk]?.extra || []).filter(n => !taken.has(n));
+    if (a === "xrand") { const set = new Set(); while (set.size < G.need) { const n = 1 + Math.floor(Math.random() * d.config.maxNumber); if (!taken.has(n)) set.add(n); } S.extra = [...set]; }
+    else { const n = +el.dataset.n, i = S.extra.indexOf(n); if (i >= 0) S.extra.splice(i, 1); else if (S.extra.length < G.need) S.extra.push(n); }
+    const y = scrollY; render(); scrollTo(0, y);
+  }
+  else if (a === "savex") { const ex = [...S.extra]; S.extra = null; save(d => (d.weeks[wk] ||= {}).extra = ex, "Line saved", "extra numbers"); }
+  else if (a === "addmember") { const used = [...document.querySelectorAll("#mlist .mrow")].map(r => +r.dataset.color); let col = 0; while (used.includes(col) && col < 7) col++; $("#mlist").insertAdjacentHTML("beforeend", memberRow({ id: "m" + uid(), name: "", email: "", color: col }, 0)); $("#mlist .mrow:last-child input").focus(); }
+  else if (a === "mup") { const r = el.closest(".mrow"); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); }
+  else if (a === "mdel") { el.closest(".mrow").remove(); }
+});
+document.addEventListener("submit", e => {
+  if (e.target.id !== "cfg") return; e.preventDefault();
+  let v; try { v = readSettings(); } catch (err) { return toast(err.message); }
+  save(d => { d.config = { ...d.config, ...v.c }; d.members = v.members; }, "Settings saved", "settings");
+});
+boot();
+</script>
+</body>
+</html>
